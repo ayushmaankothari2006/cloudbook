@@ -1,0 +1,19 @@
+{
+  "name": "cloudbook-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CloudBook multi-platform monorepo (Web, shared packages, Supabase schema, and Android/Windows app targets)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "dev:web": "node apps/web/server.js",
+    "check": "node tools/check-syntax.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

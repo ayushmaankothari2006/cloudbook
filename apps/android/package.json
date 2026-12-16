@@ -1,0 +1,6 @@
+{
+  "name": "@cloudbook/android",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CloudBook Android mobile target (consumes @cloudbook/shared, @cloudbook/supabase, and supabase/migrations)"
+}

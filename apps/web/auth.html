@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudBook &mdash; Log In &amp; Sign Up</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://cdn.tailwindcss.com">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://skngeodqgsiwykauvcsi.supabase.co">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="image" href="assets/auth_hero.jpg" fetchpriority="high">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .auth-bg-hero {
+      background-image: url('assets/auth_hero.jpg');
+      background-size: cover;
+      background-position: center 20%;
+      background-repeat: no-repeat;
+    }
+    .tab-btn.active {
+      background-color: #e9d5ff !important;
+      color: #3b0764 !important;
+      font-weight: 600 !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .tab-btn:not(.active) {
+      background-color: transparent;
+      color: #4b5563;
+      font-weight: 500;
+    }
+    .tab-btn:not(.active):hover {
+      color: #111827;
+    }
+    .btn-purple-primary {
+      background-color: #3b0d82;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+    .btn-purple-primary:hover:not(:disabled) {
+      background-color: #2e0968;
+      transform: translateY(-1px);
+    }
+    .btn-purple-primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    .btn-purple-primary:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+    .auth-input:focus {
+      border-color: #6b21a8;
+      box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.12);
+    }
+    .otp-box:focus {
+      border-color: #6b21a8;
+      box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.16);
+    }
+  </style>
+</head>
+<body data-default-view="login" class="h-screen w-screen overflow-hidden flex bg-white select-none">
+
+  <!-- Left Hero Artwork (Exact Visual Match) -->
+  <div class="hidden lg:block lg:w-[60%] xl:w-[61%] h-full relative auth-bg-hero"></div>
+
+  <!-- Right Authentication Panel -->
+  <div class="w-full lg:w-[40%] xl:w-[39%] h-full flex flex-col justify-center px-7 sm:px-12 md:px-14 py-8 overflow-y-auto bg-white">
+    <div class="w-full max-w-[350px] mx-auto my-auto">
+
+      <!-- Centered Monochrome CloudBook Logo -->
+      <div class="flex justify-center mb-7">
+        <a href="index.html" class="inline-flex items-center gap-2.5 group" title="CloudBook Workspace">
+          <svg class="w-9 h-9 text-gray-950 flex-shrink-0 transition-transform group-hover:scale-105" viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 26H9.2C5.2 26 2 22.8 2 18.8c0-3.5 2.5-6.4 5.8-7.1C9.2 6.8 13.7 3 19.2 3c5.8 0 10.6 4 11.7 9.4 3.5.6 6.1 3.6 6.1 7.2 0 3.6-2.9 6.4-6.5 6.4H28"/>
+            <rect x="13.5" y="10.5" width="13" height="16.5" rx="2" fill="#ffffff" stroke="currentColor" stroke-width="2"/>
+            <line x1="17" y1="15.2" x2="23" y2="15.2" stroke-width="1.8"/>
+            <line x1="17" y1="19" x2="23" y2="19" stroke-width="1.8"/>
+            <line x1="17" y1="22.8" x2="20.8" y2="22.8" stroke-width="1.8"/>
+          </svg>
+          <span class="text-[22px] font-bold tracking-tight text-gray-950 leading-none">CloudBook</span>
+        </a>
+      </div>
+
+      <!-- Segmented Switcher (Log In | Sign Up) -->
+      <div id="authTabSwitcher" class="flex p-1 bg-[#f8f9fb] rounded-xl mb-7 border border-gray-200/80">
+        <button id="tabLogIn" type="button" onclick="switchView('login')" class="tab-btn active flex-1 py-1.5 text-xs sm:text-[13px] rounded-lg transition-all duration-150 cursor-pointer">
+          Log In
+        </button>
+        <button id="tabSignUp" type="button" onclick="switchView('signup')" class="tab-btn flex-1 py-1.5 text-xs sm:text-[13px] rounded-lg transition-all duration-150 cursor-pointer">
+          Sign Up
+        </button>
+      </div>
+
+      <!-- Inline Feedback Banner -->
+      <div id="authFeedbackBanner" class="hidden" role="alert"></div>
+
+      <!-- VIEW 1: LOG IN -->
+      <div id="viewLogIn" class="auth-view space-y-5">
+        <div>
+          <h1 class="text-[23px] font-bold text-gray-950 tracking-tight leading-snug">Welcome Back</h1>
+          <p class="text-[12.5px] text-gray-500 mt-0.5">Continue your journey with CloudBook.</p>
+        </div>
+
+        <form id="formLogIn" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+          <div class="relative">
+            <svg class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
+            <input type="email" id="loginEmail" placeholder="Email address" autocomplete="email" required
+                   class="auth-input w-full pl-10 pr-4 py-2.5 text-[13.5px] rounded-lg border border-gray-300/90 bg-white placeholder:text-gray-400 text-gray-900 outline-none transition" />
+          </div>
+
+          <div class="relative">
+            <svg class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password" required
+                   class="auth-input w-full pl-10 pr-10 py-2.5 text-[13.5px] rounded-lg border border-gray-300/90 bg-white placeholder:text-gray-400 text-gray-900 outline-none transition" />
+            <button type="button" onclick="togglePasswordVisibility('loginPassword', this)" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800 transition cursor-pointer" aria-label="Toggle password visibility">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between text-xs pt-0.5">
+            <label class="flex items-center gap-2 text-gray-700 cursor-pointer">
+              <input id="loginRememberMe" type="checkbox" class="w-3.5 h-3.5 rounded border-gray-300 text-[#3b0d82] accent-[#3b0d82]" />
+              <span>Remember me</span>
+            </label>
+            <button type="button" onclick="handleForgotPassword()" class="font-semibold text-[#3b0d82] hover:underline cursor-pointer">Forgot password?</button>
+          </div>
+
+          <button type="submit" id="btnLogInSubmit"
+                  class="btn-purple-primary w-full py-2.5 px-4 rounded-lg font-semibold text-white text-[13.5px] shadow-xs flex items-center justify-center gap-2 cursor-pointer mt-1">
+            <span>Log In</span>
+          </button>
+        </form>
+
+        <div class="relative flex items-center justify-center py-1">
+          <div class="border-t border-gray-200 w-full"></div>
+          <span class="bg-white px-3 text-[11.5px] text-gray-500 font-medium absolute">or continue with</span>
+        </div>
+
+        <button type="button" onclick="handleGoogleAuth()"
+                class="w-full py-2.5 px-4 rounded-lg font-semibold text-gray-900 text-[13px] bg-white border border-gray-300/90 hover:bg-gray-50 active:scale-[0.99] transition flex items-center justify-center gap-2.5 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="text-center text-xs text-gray-500 pt-2 space-y-2">
+          <div>
+            <span>Don't have an account?</span>
+            <button type="button" onclick="switchView('signup')" class="font-bold text-[#3b0d82] hover:underline ml-1 cursor-pointer">Sign Up</button>
+          </div>
+          <div>
+            <a href="index.html" class="text-[11px] text-gray-400 hover:text-gray-600 transition">Continue as Guest &rarr;</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: SIGN UP -->
+      <div id="viewSignUp" class="auth-view space-y-4 hidden">
+        <div>
+          <h1 class="text-[23px] font-bold text-gray-950 tracking-tight leading-snug">Create Your Account</h1>
+          <p class="text-[12.5px] text-gray-500 mt-0.5">Start your organized thinking journey with CloudBook.</p>
+        </div>
+
+        <form id="formSignUp" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+          <div class="relative">
+            <svg class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+            <input type="text" id="signupName" placeholder="Full name" autocomplete="name"
+                   class="auth-input w-full pl-10 pr-4 py-2.5 text-[13.5px] rounded-lg border border-gray-300/90 bg-white placeholder:text-gray-400 text-gray-900 outline-none transition" />
+          </div>
+
+          <div class="relative">
+            <svg class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
+            <input type="email" id="signupEmail" placeholder="Email address" autocomplete="email" required
+                   class="auth-input w-full pl-10 pr-4 py-2.5 text-[13.5px] rounded-lg border border-gray-300/90 bg-white placeholder:text-gray-400 text-gray-900 outline-none transition" />
+          </div>
+
+          <div class="relative">
+            <svg class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <input type="password" id="signupPassword" placeholder="Password (min. 6 characters)" autocomplete="new-password" required
+                   class="auth-input w-full pl-10 pr-10 py-2.5 text-[13.5px] rounded-lg border border-gray-300/90 bg-white placeholder:text-gray-400 text-gray-900 outline-none transition" />
+            <button type="button" onclick="togglePasswordVisibility('signupPassword', this)" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800 transition cursor-pointer" aria-label="Toggle password visibility">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="relative">
+            <svg class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <input type="password" id="signupConfirmPassword" placeholder="Confirm password" autocomplete="new-password" required
+                   class="auth-input w-full pl-10 pr-10 py-2.5 text-[13.5px] rounded-lg border border-gray-300/90 bg-white placeholder:text-gray-400 text-gray-900 outline-none transition" />
+            <button type="button" onclick="togglePasswordVisibility('signupConfirmPassword', this)" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800 transition cursor-pointer" aria-label="Toggle password visibility">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>
+              </svg>
+            </button>
+          </div>
+
+          <button type="submit" id="btnSignUpSubmit"
+                  class="btn-purple-primary w-full py-2.5 px-4 rounded-lg font-semibold text-white text-[13.5px] shadow-xs flex items-center justify-center gap-2 cursor-pointer mt-1">
+            <span>Sign Up</span>
+          </button>
+        </form>
+
+        <div class="relative flex items-center justify-center py-1">
+          <div class="border-t border-gray-200 w-full"></div>
+          <span class="bg-white px-3 text-[11.5px] text-gray-500 font-medium absolute">or continue with</span>
+        </div>
+
+        <button type="button" onclick="handleGoogleAuth()"
+                class="w-full py-2.5 px-4 rounded-lg font-semibold text-gray-900 text-[13px] bg-white border border-gray-300/90 hover:bg-gray-50 active:scale-[0.99] transition flex items-center justify-center gap-2.5 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="text-center text-xs text-gray-500 pt-1.5 space-y-2">
+          <div>
+            <span>Already have an account?</span>
+            <button type="button" onclick="switchView('login')" class="font-bold text-[#3b0d82] hover:underline ml-1 cursor-pointer">Log In</button>
+          </div>
+          <div>
+            <a href="index.html" class="text-[11px] text-gray-400 hover:text-gray-600 transition">Continue as Guest &rarr;</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 3: VERIFY EMAIL OTP -->
+      <div id="viewVerify" class="auth-view space-y-4 hidden">
+        <div class="flex items-center justify-between max-w-[270px] mx-auto mb-2 text-xs">
+          <div class="flex flex-col items-center">
+            <div class="w-6 h-6 rounded-full bg-[#3b0d82] text-white flex items-center justify-center font-bold text-[11px]">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <span class="text-[10px] text-gray-600 font-medium mt-1">Account</span>
+          </div>
+          <div class="flex-1 h-0.5 bg-[#3b0d82] mx-2 -mt-3.5"></div>
+          <div class="flex flex-col items-center">
+            <div class="w-6 h-6 rounded-full border-2 border-[#3b0d82] text-[#3b0d82] bg-white flex items-center justify-center font-bold text-[11px]">2</div>
+            <span class="text-[10px] text-[#3b0d82] font-bold mt-1">Verify Email</span>
+          </div>
+          <div class="flex-1 h-0.5 bg-gray-200 mx-2 -mt-3.5"></div>
+          <div class="flex flex-col items-center">
+            <div class="w-6 h-6 rounded-full border border-gray-300 text-gray-400 bg-white flex items-center justify-center font-bold text-[11px]">3</div>
+            <span class="text-[10px] text-gray-400 font-medium mt-1">Complete</span>
+          </div>
+        </div>
+
+        <div class="text-center">
+          <h1 class="text-[22px] font-bold text-gray-950 tracking-tight">Verify Your Email</h1>
+          <p class="text-xs text-gray-500 mt-1">
+            We've sent a 6-digit verification code to<br />
+            <span id="displayVerifyEmail" class="font-semibold text-gray-800">your email</span>
+          </p>
+        </div>
+
+        <form id="formVerify" onsubmit="handleAuthSubmit(event)" class="space-y-4 pt-1">
+          <div class="flex items-center justify-center gap-2 my-2" id="otpContainer">
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-box w-10 h-12 text-center text-lg font-bold rounded-lg border-2 border-[#3b0d82] bg-white text-gray-900 outline-none transition" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-box w-10 h-12 text-center text-lg font-bold rounded-lg border border-gray-300 bg-white text-gray-900 outline-none transition" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-box w-10 h-12 text-center text-lg font-bold rounded-lg border border-gray-300 bg-white text-gray-900 outline-none transition" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-box w-10 h-12 text-center text-lg font-bold rounded-lg border border-gray-300 bg-white text-gray-900 outline-none transition" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-box w-10 h-12 text-center text-lg font-bold rounded-lg border border-gray-300 bg-white text-gray-900 outline-none transition" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-box w-10 h-12 text-center text-lg font-bold rounded-lg border border-gray-300 bg-white text-gray-900 outline-none transition" />
+          </div>
+
+          <div class="text-center text-xs text-gray-500">
+            <span>Didn't receive the code?</span>
+            <span>Resend in <strong class="text-[#3b0d82] font-bold" id="resendCountdown">00:30</strong></span>
+          </div>
+
+          <button type="submit" id="btnVerifySubmit"
+                  class="btn-purple-primary w-full py-2.5 px-4 rounded-lg font-semibold text-white text-[13.5px] shadow-xs flex items-center justify-center gap-2 cursor-pointer">
+            <span>Verify &amp; Continue</span>
+          </button>
+
+          <button type="button" onclick="switchView('signup')"
+                  class="w-full py-2.5 px-4 rounded-lg font-semibold text-gray-700 text-xs bg-white border border-gray-300/90 hover:bg-gray-50 transition flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            <span>Back</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- VIEW 4: FORGOT PASSWORD -->
+      <div id="viewForgotPassword" class="auth-view space-y-5 hidden">
+        <div>
+          <h1 class="text-[22px] font-bold text-gray-950 tracking-tight">Reset Password</h1>
+          <p class="text-[12.5px] text-gray-500 mt-0.5">Enter your email and we'll send you a reset link.</p>
+        </div>
+
+        <form id="formResetPassword" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+          <div class="relative">
+            <svg class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
+            <input type="email" id="resetEmail" placeholder="Email address" autocomplete="email" required
+                   class="auth-input w-full pl-10 pr-4 py-2.5 text-[13.5px] rounded-lg border border-gray-300/90 bg-white placeholder:text-gray-400 text-gray-900 outline-none transition" />
+          </div>
+
+          <button type="submit" id="btnResetSubmit"
+                  class="btn-purple-primary w-full py-2.5 px-4 rounded-lg font-semibold text-white text-[13.5px] shadow-xs flex items-center justify-center gap-2 cursor-pointer">
+            <span>Send Reset Link</span>
+          </button>
+
+          <button type="button" onclick="switchView('login')"
+                  class="w-full py-2.5 px-4 rounded-lg font-semibold text-gray-700 text-xs bg-white border border-gray-300/90 hover:bg-gray-50 transition cursor-pointer">
+            Back to Log In
+          </button>
+        </form>
+      </div>
+
+      <!-- VIEW 5: UPDATE PASSWORD AFTER RECOVERY LINK -->
+      <div id="viewUpdatePassword" class="auth-view space-y-5 hidden">
+        <div>
+          <h1 class="text-[22px] font-bold text-gray-950 tracking-tight">Set New Password</h1>
+          <p class="text-[12.5px] text-gray-500 mt-0.5">Choose a strong password for your CloudBook account.</p>
+        </div>
+
+        <form id="formUpdatePassword" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+          <div class="relative">
+            <svg class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="updateNewPassword" placeholder="New password (min. 6 characters)" required
+                   class="auth-input w-full pl-10 pr-4 py-2.5 text-[13.5px] rounded-lg border border-gray-300/90 bg-white placeholder:text-gray-400 text-gray-900 outline-none transition" />
+          </div>
+          <div class="relative">
+            <svg class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="updateConfirmPassword" placeholder="Confirm new password" required
+                   class="auth-input w-full pl-10 pr-4 py-2.5 text-[13.5px] rounded-lg border border-gray-300/90 bg-white placeholder:text-gray-400 text-gray-900 outline-none transition" />
+          </div>
+
+          <button type="submit" id="btnUpdatePwSubmit"
+                  class="btn-purple-primary w-full py-2.5 px-4 rounded-lg font-semibold text-white text-[13.5px] shadow-xs flex items-center justify-center gap-2 cursor-pointer">
+            <span>Update Password</span>
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/packages/shared/src/index.js"></script>
+  <script src="/packages/supabase/src/client.js"></script>
+  <script src="src/auth-supabase.js"></script>
+</body>
+</html>

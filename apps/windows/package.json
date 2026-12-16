@@ -1,0 +1,6 @@
+{
+  "name": "@cloudbook/windows",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CloudBook Windows desktop target (wraps apps/web and consumes @cloudbook/shared and @cloudbook/supabase)"
+}

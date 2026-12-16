@@ -1,0 +1,6 @@
+{
+  "name": "@cloudbook/supabase",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/client.js"
+}
