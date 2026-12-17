@@ -10,10 +10,19 @@
 
   const STORAGE_SIGNED_ACCOUNTS = 'cloudbook_signed_accounts_v1';
   const STORAGE_SESSION_ONLY_FLAG = 'cloudbook_session_only';
+  const USERNAME_RE = /^[a-z0-9_.-]{3,32}$/i;
   let clientInstance = null;
   let clientStorageMode = null;
   let cachedUser = null;
   let authListenerBound = false;
+
+  function normalizeUsername(raw) {
+    return String(raw || '').trim().toLowerCase();
+  }
+
+  function isValidUsername(raw) {
+    return USERNAME_RE.test(normalizeUsername(raw));
+  }
 
   function isSessionOnlyMode() {
     try {
@@ -47,7 +56,8 @@
     const entry = {
       id: user.id || user.email,
       email: user.email,
-      name: user.user_metadata?.full_name || user.user_metadata?.name || user.email.split('@')[0] || 'CloudBook User',
+      username: normalizeUsername(user.user_metadata?.username || ''),
+      name: user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.username || user.email.split('@')[0] || 'CloudBook User',
       access_token: sessionOnly ? '' : (session.access_token || ''),
       refresh_token: sessionOnly ? '' : (session.refresh_token || ''),
       lastUsedAt: Date.now()
@@ -73,6 +83,7 @@
     return readSignedAccounts().map((a) => ({
       id: a.id,
       email: a.email,
+      username: a.username || '',
       name: a.name,
       hasSession: Boolean(a.access_token && a.refresh_token),
       lastUsedAt: a.lastUsedAt || 0
@@ -140,31 +151,205 @@
     return { user: cachedUser, error };
   }
 
-  async function signUp({ name, email, password }) {
+  async function checkUsernameAvailable(username) {
+    const clean = normalizeUsername(username);
+    if (!USERNAME_RE.test(clean)) {
+      return {
+        available: false,
+        reason: 'Username must be 3-32 characters using letters, numbers, dots, underscores, or hyphens.'
+      };
+    }
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/account-auth`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'check_username', username: clean })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { available: false, reason: json.error || 'Could not verify username.' };
+      }
+      return { available: Boolean(json.available), reason: json.reason || '' };
+    } catch (e) {
+      return { available: false, reason: 'Unable to check username availability right now.' };
+    }
+  }
+
+  async function signUp({ name, username, email, password }) {
     const client = getClient();
     if (!client) return { data: null, error: new Error('Supabase SDK not loaded') };
+    const cleanUsername = normalizeUsername(username);
+    if (cleanUsername && !USERNAME_RE.test(cleanUsername)) {
+      return {
+        data: null,
+        error: new Error('Username must be 3-32 characters using letters, numbers, dots, underscores, or hyphens.')
+      };
+    }
+    if (cleanUsername) {
+      const check = await checkUsernameAvailable(cleanUsername);
+      if (!check.available) {
+        return { data: null, error: new Error(check.reason || 'Username is already taken.') };
+      }
+    }
     const res = await client.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: name || '' },
+        data: { full_name: name || '', username: cleanUsername || undefined },
         emailRedirectTo: `${global.location.origin}/index.html`
       }
     });
+    if (res?.data?.user && !res?.data?.session && Array.isArray(res.data.user.identities) && res.data.user.identities.length === 0) {
+      return { data: null, error: new Error('An account with this email already exists. Please log in.') };
+    }
     if (res?.data?.user) cachedUser = res.data.user;
     return res;
   }
 
-  async function signIn({ email, password, remember = true }) {
+  async function signIn({ identifier, email, password, remember = true }) {
     try {
       if (!remember) sessionStorage.setItem(STORAGE_SESSION_ONLY_FLAG, '1');
       else sessionStorage.removeItem(STORAGE_SESSION_ONLY_FLAG);
     } catch (e) {}
     const client = getClient();
     if (!client) return { data: null, error: new Error('Supabase SDK not loaded') };
-    const res = await client.auth.signInWithPassword({ email, password });
-    if (res?.data?.user) cachedUser = res.data.user;
-    return res;
+
+    const rawId = String(identifier || email || '').trim();
+    if (!rawId || !password) {
+      return { data: null, error: new Error('Please enter both your username/email and password.') };
+    }
+
+    if (rawId.includes('@')) {
+      const res = await client.auth.signInWithPassword({ email: rawId.toLowerCase(), password });
+      if (res?.data?.user) cachedUser = res.data.user;
+      return res;
+    }
+
+    try {
+      const resp = await fetch(`${SUPABASE_URL}/functions/v1/account-auth`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'login', identifier: normalizeUsername(rawId), password })
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok || !json?.session?.access_token || !json?.session?.refresh_token) {
+        const err = new Error(json?.error || 'Invalid username or password.');
+        if (json?.code) err.code = json.code;
+        if (json?.email) err.email = json.email;
+        return { data: null, error: err };
+      }
+      const { data, error } = await client.auth.setSession({
+        access_token: json.session.access_token,
+        refresh_token: json.session.refresh_token
+      });
+      if (error) return { data: null, error };
+      if (data?.user) cachedUser = data.user;
+      if (data?.session) upsertSignedAccount(data.session);
+      return { data, error: null };
+    } catch (e) {
+      return { data: null, error: new Error('Unable to reach authentication server.') };
+    }
+  }
+
+  async function fetchProfile() {
+    const client = getClient();
+    const { user } = await getUser();
+    if (!client || !user) return { data: null, error: null };
+    return client
+      .from('profiles')
+      .select('id, email, full_name, username, avatar_url, created_at, updated_at')
+      .eq('id', user.id)
+      .maybeSingle();
+  }
+
+  async function updateProfile({ full_name, username }) {
+    const client = getClient();
+    const { user } = await getUser();
+    if (!client || !user) return { data: null, error: new Error('Not signed in') };
+
+    const cleanName = String(full_name ?? '').trim();
+    const cleanUsername = normalizeUsername(username);
+    if (cleanUsername && !USERNAME_RE.test(cleanUsername)) {
+      return {
+        data: null,
+        error: new Error('Username must be 3-32 characters using letters, numbers, dots, underscores, or hyphens.')
+      };
+    }
+
+    const row = {
+      id: user.id,
+      email: user.email || '',
+      full_name: cleanName,
+      username: cleanUsername || null
+    };
+
+    const { data: profData, error: profErr } = await client
+      .from('profiles')
+      .upsert(row, { onConflict: 'id' })
+      .select('id, email, full_name, username, avatar_url, created_at, updated_at')
+      .single();
+
+    if (profErr) {
+      if (profErr.code === '23505' || /unique|duplicate/i.test(profErr.message || '')) {
+        return { data: null, error: new Error('That username is already taken. Please choose another.') };
+      }
+      return { data: null, error: profErr };
+    }
+
+    const { data: authData, error: authErr } = await client.auth.updateUser({
+      data: {
+        full_name: cleanName,
+        username: cleanUsername || null
+      }
+    });
+    if (authErr) {
+      return { data: profData, error: authErr };
+    }
+    if (authData?.user) {
+      cachedUser = authData.user;
+      const { data: sessData } = await client.auth.getSession();
+      if (sessData?.session) upsertSignedAccount(sessData.session);
+    }
+    return { data: profData, error: null };
+  }
+
+  async function deleteAccount() {
+    const client = getClient();
+    if (!client) return { deleted: false, error: new Error('Supabase SDK not loaded') };
+    const { data: sessData } = await client.auth.getSession();
+    const accessToken = sessData?.session?.access_token;
+    const prevId = cachedUser?.id || cachedUser?.email;
+    if (!accessToken) {
+      return { deleted: false, error: new Error('Active session required to delete account.') };
+    }
+    try {
+      const resp = await fetch(`${SUPABASE_URL}/functions/v1/account-delete`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({})
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok || !json?.deleted) {
+        return { deleted: false, error: new Error(json?.error || 'Could not delete account.') };
+      }
+      if (prevId) removeSignedAccount(prevId);
+      cachedUser = null;
+      try { global.sessionStorage?.removeItem(STORAGE_SESSION_ONLY_FLAG); } catch (e) {}
+      try { await client.auth.signOut(); } catch (e) {}
+      return { deleted: true, error: null };
+    } catch (e) {
+      return { deleted: false, error: new Error('Unable to delete account right now.') };
+    }
   }
 
   async function updatePassword(newPassword) {
@@ -710,10 +895,16 @@
   global.CloudBookSupabase = {
     url: SUPABASE_URL,
     publishableKey: SUPABASE_PUBLISHABLE_KEY,
+    isValidUsername,
+    normalizeUsername,
+    checkUsernameAvailable,
     getClient,
     getUser,
     signUp,
     signIn,
+    fetchProfile,
+    updateProfile,
+    deleteAccount,
     verifyEmailOtp,
     resendSignupOtp,
     signInWithGoogle,

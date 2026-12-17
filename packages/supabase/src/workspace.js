@@ -5,6 +5,7 @@
   'use strict';
 
   let currentUser = null;
+  let currentProfile = null;
   let schemaReady = true;
   let activeWorkspaceKey = 'ws-default';
   let workspacesCache = [];
@@ -87,27 +88,43 @@
     return parentGroup.id.replace(/-group$/, '');
   }
 
-  function updateAvatarAndModalUI(user) {
+  function updateAvatarAndModalUI(user, profile = currentProfile) {
     const avatar = document.getElementById('userProfileAvatar');
-    const displayName = user?.user_metadata?.full_name || user?.email || 'Guest';
-    const initial = (displayName.trim()[0] || 'G').toUpperCase();
+    const resolvedName = profile?.full_name || user?.user_metadata?.full_name || user?.user_metadata?.name || '';
+    const resolvedUsername = profile?.username || user?.user_metadata?.username || '';
+    const displayName = resolvedName || (resolvedUsername ? `@${resolvedUsername}` : '') || user?.email || 'Account';
+    const initial = ((resolvedName || resolvedUsername || user?.email || 'A').trim()[0] || 'A').toUpperCase();
 
     if (avatar) {
       avatar.textContent = initial;
       avatar.title = user
-        ? `Supabase Account: ${displayName} (${user.email})`
-        : 'Local Workspace (Click to manage Account & Sync)';
+        ? `Supabase Account: ${displayName}${resolvedUsername ? ` (@${resolvedUsername})` : ''} (${user.email})`
+        : 'Sign in required';
     }
 
     const modalName = document.getElementById('accountModalName');
+    const modalUsername = document.getElementById('accountModalUsername');
     const modalEmail = document.getElementById('accountModalEmail');
     const modalBadge = document.getElementById('accountModalBadge');
     const signOutBtn = document.getElementById('accountSignOutBtn');
     const signInLink = document.getElementById('accountSignInLink');
+    const nameInput = document.getElementById('accountProfileNameInput');
+    const usernameInput = document.getElementById('accountProfileUsernameInput');
 
     if (user) {
-      if (modalName) modalName.textContent = user.user_metadata?.full_name || 'CloudBook User';
+      if (modalName) modalName.textContent = resolvedName || resolvedUsername || 'CloudBook User';
+      if (modalUsername) {
+        if (resolvedUsername) {
+          modalUsername.textContent = `@${resolvedUsername}`;
+          modalUsername.classList.remove('hidden');
+        } else {
+          modalUsername.textContent = '';
+          modalUsername.classList.add('hidden');
+        }
+      }
       if (modalEmail) modalEmail.textContent = user.email || '';
+      if (nameInput && document.activeElement !== nameInput) nameInput.value = resolvedName;
+      if (usernameInput && document.activeElement !== usernameInput) usernameInput.value = resolvedUsername;
       if (modalBadge) {
         modalBadge.textContent = schemaReady ? 'Connected & Synced (Live)' : 'Auth Connected (Migration Needed)';
         modalBadge.className = schemaReady
@@ -117,10 +134,14 @@
       signOutBtn?.classList.remove('hidden');
       signInLink?.classList.add('hidden');
     } else {
-      if (modalName) modalName.textContent = 'Guest Workspace';
-      if (modalEmail) modalEmail.textContent = 'Saved locally in browser — Sign in for cloud sync';
+      if (modalName) modalName.textContent = 'Sign In Required';
+      if (modalUsername) {
+        modalUsername.textContent = '';
+        modalUsername.classList.add('hidden');
+      }
+      if (modalEmail) modalEmail.textContent = 'Sign in to access your synced CloudBook workspace';
       if (modalBadge) {
-        modalBadge.textContent = 'Local Sync Mode';
+        modalBadge.textContent = 'Signed Out';
         modalBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-500/20 text-slate-300';
       }
       signOutBtn?.classList.add('hidden');
@@ -581,40 +602,59 @@
     });
   }
 
-  async function init() {
-    if (!global.CloudBookSupabase) return;
+  function removeAuthGateOverlay() {
+    const gate = document.getElementById('authGateOverlay');
+    if (gate) gate.remove();
+  }
 
-    const { user } = await global.CloudBookSupabase.getUser(true);
+  async function refreshCurrentProfile() {
+    if (!currentUser || !global.CloudBookSupabase?.fetchProfile) return null;
+    const { data } = await global.CloudBookSupabase.fetchProfile();
+    if (data) currentProfile = data;
+    updateAvatarAndModalUI(currentUser, currentProfile);
+    global.CloudBookNotionMenus?.refreshIfOpen?.();
+    return currentProfile;
+  }
+
+  async function init() {
+    if (!global.CloudBookSupabase) {
+      global.location.replace('auth.html');
+      return;
+    }
+
+    const params = new URLSearchParams(global.location.search);
+    const shareUuid = params.get('share');
+    let user = null;
+    try {
+      const res = await global.CloudBookSupabase.getUser(true);
+      user = res?.user || null;
+    } catch (e) {
+      user = null;
+    }
     currentUser = user;
-    if (user && global.CloudBookSupabase.getClient) {
+
+    if (!user) {
+      if (shareUuid) {
+        const loadedShare = await hydrateSharedLinkPreviewIfNeeded();
+        if (loadedShare) {
+          updateAvatarAndModalUI(null, null);
+          removeAuthGateOverlay();
+          return;
+        }
+      }
+      global.location.replace('auth.html');
+      return;
+    }
+
+    if (global.CloudBookSupabase.getClient) {
       try {
         const { data } = await global.CloudBookSupabase.getClient().auth.getSession();
         if (data?.session) global.CloudBookSupabase.upsertSignedAccount?.(data.session);
       } catch (e) {}
     }
-    updateAvatarAndModalUI(user);
 
-    if (!user) {
-      const guest = loadJson('cloudbook_guest_multiws_v1', null);
-      if (guest && Array.isArray(guest.workspaces) && guest.workspaces.length) {
-        workspacesCache = guest.workspaces;
-        allFoldersCache = Array.isArray(guest.folders) ? guest.folders : [];
-        allNotesCache = Array.isArray(guest.notes) ? guest.notes : [];
-        if (guest.activeWorkspaceKey) activeWorkspaceKey = guest.activeWorkspaceKey;
-        syncWorkspacesToUiStorage(workspacesCache);
-      } else {
-        const seed = collectSeedDataFromMemory();
-        workspacesCache = seed.workspaces;
-        allFoldersCache = seed.folders;
-        allNotesCache = seed.notes;
-        saveGuestMultiWsCache();
-      }
-      await hydrateSharedLinkPreviewIfNeeded();
-      global.updateLocalStorageMeter?.();
-      return;
-    }
-
-    await reloadFromCloud();
+    await Promise.all([refreshCurrentProfile(), reloadFromCloud()]);
+    removeAuthGateOverlay();
     if (schemaReady) {
       setupRealtime(user.id);
     }
@@ -1085,13 +1125,104 @@
     };
   }
 
+  function showAccountModalStatus(message, type = 'error') {
+    const el = document.getElementById('accountModalStatus');
+    if (!el) return;
+    if (!message) {
+      el.classList.add('hidden');
+      el.textContent = '';
+      return;
+    }
+    el.classList.remove('hidden');
+    el.className = type === 'success'
+      ? 'px-3 py-2 rounded-xl border text-[11.5px] font-medium bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+      : 'px-3 py-2 rounded-xl border text-[11.5px] font-medium bg-red-500/15 border-red-500/30 text-red-400';
+    el.textContent = message;
+  }
+
   function openAccountModal() {
-    updateAvatarAndModalUI(currentUser);
+    showAccountModalStatus('');
+    updateAvatarAndModalUI(currentUser, currentProfile);
     document.getElementById('accountModal')?.classList.remove('hidden');
+    if (currentUser) refreshCurrentProfile();
   }
 
   function closeAccountModal() {
     document.getElementById('accountModal')?.classList.add('hidden');
+  }
+
+  async function submitAccountProfileForm(e) {
+    if (e) e.preventDefault();
+    showAccountModalStatus('');
+    if (!currentUser || !global.CloudBookSupabase?.updateProfile) return false;
+    const full_name = document.getElementById('accountProfileNameInput')?.value?.trim() || '';
+    const username = document.getElementById('accountProfileUsernameInput')?.value?.trim() || '';
+    const btn = document.getElementById('accountSaveProfileBtn');
+    if (btn) btn.disabled = true;
+    const { data, error } = await global.CloudBookSupabase.updateProfile({ full_name, username });
+    if (btn) btn.disabled = false;
+    if (error) {
+      showAccountModalStatus(error.message || 'Could not update profile.', 'error');
+      return false;
+    }
+    if (data) currentProfile = data;
+    const res = await global.CloudBookSupabase.getUser(true);
+    if (res?.user) currentUser = res.user;
+    updateAvatarAndModalUI(currentUser, currentProfile);
+    global.CloudBookNotionMenus?.refreshIfOpen?.();
+    showAccountModalStatus('Profile & username updated in Supabase.', 'success');
+    global.showToast?.('Account profile saved');
+    return false;
+  }
+
+  async function submitAccountPasswordForm(e) {
+    if (e) e.preventDefault();
+    showAccountModalStatus('');
+    if (!currentUser || !global.CloudBookSupabase?.updatePassword) return false;
+    const pw = document.getElementById('accountNewPasswordInput')?.value || '';
+    const confirmPw = document.getElementById('accountConfirmPasswordInput')?.value || '';
+    if (pw.length < 6) {
+      showAccountModalStatus('New password must be at least 6 characters.', 'error');
+      return false;
+    }
+    if (pw !== confirmPw) {
+      showAccountModalStatus('Passwords do not match.', 'error');
+      return false;
+    }
+    const btn = document.getElementById('accountUpdatePasswordBtn');
+    if (btn) btn.disabled = true;
+    const { error } = await global.CloudBookSupabase.updatePassword(pw);
+    if (btn) btn.disabled = false;
+    if (error) {
+      showAccountModalStatus(error.message || 'Failed to update password.', 'error');
+      return false;
+    }
+    const pwEl = document.getElementById('accountNewPasswordInput');
+    const cEl = document.getElementById('accountConfirmPasswordInput');
+    if (pwEl) pwEl.value = '';
+    if (cEl) cEl.value = '';
+    showAccountModalStatus('Password updated successfully.', 'success');
+    global.showToast?.('Password updated');
+    return false;
+  }
+
+  async function confirmAndDeleteAccount() {
+    if (!currentUser || !global.CloudBookSupabase?.deleteAccount) return false;
+    const confirmed = global.confirm(
+      `Permanently delete your CloudBook account (${currentUser.email}) and all synced notebooks, folders, and notes? This cannot be undone.`
+    );
+    if (!confirmed) return false;
+    const btn = document.getElementById('accountDeleteBtn');
+    if (btn) btn.disabled = true;
+    const { deleted, error } = await global.CloudBookSupabase.deleteAccount();
+    if (btn) btn.disabled = false;
+    if (error || !deleted) {
+      showAccountModalStatus(error?.message || 'Unable to delete account.', 'error');
+      return false;
+    }
+    try { localStorage.removeItem('cloudbook_active_note'); } catch (e) {}
+    global.location.replace('auth.html');
+    return true;
   }
 
   async function switchAccount(idOrEmail) {
@@ -1106,8 +1237,8 @@
       realtimeChannel = null;
     }
     currentUser = user;
-    updateAvatarAndModalUI(user);
-    await reloadFromCloud();
+    currentProfile = null;
+    await Promise.all([refreshCurrentProfile(), reloadFromCloud()]);
     if (schemaReady) {
       setupRealtime(user.id);
     }
@@ -1161,8 +1292,13 @@
     uploadAsset,
     getShareUrl,
     getStats,
+    getProfile: () => currentProfile,
+    refreshCurrentProfile,
     openAccountModal,
     closeAccountModal,
+    submitAccountProfileForm,
+    submitAccountPasswordForm,
+    confirmAndDeleteAccount,
     handleSignOut,
     getSignedInAccounts,
     switchAccount,

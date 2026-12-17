@@ -26,15 +26,17 @@
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
   function getOwnerInfo() {
-    const accName = document.getElementById('accountModalName')?.textContent?.trim();
-    const accEmail = document.getElementById('accountModalEmail')?.textContent?.trim();
+    const profile = global.CloudBookSync?.getProfile?.();
+    const accName = profile?.full_name || document.getElementById('accountModalName')?.textContent?.trim();
+    const accUsername = profile?.username || document.getElementById('accountModalUsername')?.textContent?.replace(/^@/, '')?.trim() || '';
+    const accEmail = profile?.email || document.getElementById('accountModalEmail')?.textContent?.trim();
     const avatarEl = document.getElementById('userProfileAvatar');
     const title = avatarEl?.getAttribute('title') || '';
-    const isSignedIn = title.startsWith('Supabase Account:') && Boolean(accEmail);
-    const name = isSignedIn ? (accName || accEmail.split('@')[0]) : 'CloudBook Owner';
-    const email = isSignedIn ? accEmail : 'Sign in to sync workspace';
+    const isSignedIn = Boolean(global.CloudBookSync?.isAuthenticated?.() || (title.startsWith('Supabase Account:') && Boolean(accEmail)));
+    const name = isSignedIn ? (accName || accUsername || accEmail?.split('@')[0] || 'CloudBook User') : 'CloudBook Owner';
+    const email = isSignedIn ? (accEmail || '') : 'Sign in to sync workspace';
     const initial = (avatarEl?.textContent?.trim() || name[0] || 'A').toUpperCase();
-    return { name, email, initial, isSignedIn };
+    return { name, username: accUsername, email, initial, isSignedIn };
   }
 
   function loadNotifySetting(key = getActiveKey()) {
@@ -1042,20 +1044,23 @@
       document.body.appendChild(pop);
     }
 
-    const activeAccountTitle = owner.isSignedIn ? owner.name : 'Guest Account';
-    const activeAccountSub = owner.isSignedIn ? owner.email : 'Not signed in · Local mode';
+    const activeAccountTitle = owner.isSignedIn ? owner.name : 'Sign In Required';
+    const activeAccountSub = owner.isSignedIn
+      ? (owner.username ? `@${owner.username} · ${owner.email}` : owner.email)
+      : 'Not signed in';
 
     const otherAccountsHtml = otherAccounts.length
       ? otherAccounts.map((acc) => {
           const accName = acc.name || acc.email.split('@')[0] || 'User';
           const accInitial = (accName.trim()[0] || acc.email[0] || 'U').toUpperCase();
+          const accSub = acc.username ? `@${acc.username} · ${acc.email}` : acc.email;
           return `
             <button type="button" onclick="CloudBookNotionMenus.switchSignedInAccount('${esc(acc.id || acc.email)}')" class="cb-nm-item" title="Switch to ${esc(acc.email)}">
               <span class="cb-nm-item-left min-w-0">
                 <span class="w-5 h-5 rounded-full border flex items-center justify-center text-[10px] font-semibold flex-shrink-0" style="background:var(--bg-surface-variant);border-color:var(--border-subtle);color:var(--text-main);">${esc(accInitial)}</span>
                 <span class="min-w-0 text-left">
                   <span class="block text-[12px] font-medium truncate">${esc(accName)}</span>
-                  <span class="block text-[10.5px] truncate" style="color:var(--text-muted);">${esc(acc.email)}</span>
+                  <span class="block text-[10.5px] truncate" style="color:var(--text-muted);">${esc(accSub)}</span>
                 </span>
               </span>
             </button>
@@ -1073,7 +1078,10 @@
       </div>
       <div class="cb-nm-div"></div>
       <div class="px-1.5 py-0.5 space-y-0.5">
-        <button type="button" onclick="window.location.href='auth.html?mode=login'" class="cb-nm-item">
+        <button type="button" onclick="CloudBookNotionMenus.closeMenus(); window.CloudBookSync?.openAccountModal?.()" class="cb-nm-item">
+          <span class="cb-nm-item-left">${SVG.gear}<span>Manage account</span></span>
+        </button>
+        <button type="button" onclick="window.location.href='auth.html?mode=login&add_account=1'" class="cb-nm-item">
           <span class="cb-nm-item-left">${SVG.addUser}<span>Add account</span></span>
         </button>
       </div>
@@ -1081,7 +1089,7 @@
       <div class="px-1.5 py-0.5 space-y-0.5">
         <div class="px-2.5 py-1 flex items-center justify-between gap-2 text-[11px]" style="color:var(--text-muted);">
           <span class="truncate">Other signed-in accounts</span>
-          <button type="button" onclick="CloudBookNotionMenus.closeMenus(); openAccountModal?.()" title="Account Details" class="p-0.5 rounded hover:bg-slate-500/15 cursor-pointer">${SVG.dots}</button>
+          <button type="button" onclick="CloudBookNotionMenus.closeMenus(); window.CloudBookSync?.openAccountModal?.()" title="Account Details" class="p-0.5 rounded hover:bg-slate-500/15 cursor-pointer">${SVG.dots}</button>
         </div>
         ${otherAccountsHtml}
       </div>

@@ -1,0 +1,609 @@
+    /* Invert root color-scheme to prevent white Windows scrollbars */
+    html {
+      color-scheme: dark;
+    }
+    /* Strictly lock root and body viewport so window-level scrollbars never appear */
+    html, body {
+      height: 100%;
+      max-height: 100vh;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+    }
+    html {
+      color-scheme: dark;
+    }
+    /* Google Material You (M3) & Design Philosophy Tokens */
+    :root, body.theme-dark {
+      --font-google: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --bg-app: #000000;
+      --bg-header: #0d0d0d;
+      --bg-sidebar: #000000;
+      --bg-canvas: #000000;
+      --bg-surface: #121212;
+      --bg-surface-variant: #1a1a1a;
+      --bg-search: #171717;
+      --bg-code: #080808;
+      --border-subtle: #242424;
+      --border-strong: #333333;
+      --text-main: #ffffff;
+      --text-secondary: #e3e3e3;
+      --text-muted: #8e918f;
+      --google-blue: #8ab4f8;
+      --google-blue-container: rgba(138, 180, 248, 0.18);
+      --google-green: #81c995;
+      --google-yellow: #fdd663;
+      --google-red: #f28b82;
+      --active-note-bg: #1a273b;
+      --active-note-text: #70a7f7;
+      --fab-bg: #141414;
+      --fab-shadow: 0 1px 3px rgba(0,0,0,0.8), 0 4px 8px rgba(0,0,0,0.6);
+      --scrollbar-thumb: #2b2b2b;
+      --outline-card-bg: #1e1e1e;
+      --outline-card-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      --tick-color: rgba(255, 255, 255, 0.25);
+      --tick-active: rgba(255, 255, 255, 0.94);
+      --outline-item-text: rgba(255, 255, 255, 0.6);
+      --outline-item-active: #3b82f6;
+      --mode-toggle-bg: #000000;
+      --mode-toggle-border: #ffffff;
+      --mode-toggle-slot: #ffffff;
+      --mode-toggle-thumb-bg: #ffffff;
+      --mode-toggle-thumb-fg: #000000;
+      --header-icon-color: #ffffff;
+      --cal-bg: #000000;
+      --cal-popover-bg: rgba(10, 10, 10, 0.96);
+      --cal-text: #ffffff;
+      --cal-text-muted: #9ca3af;
+      --cal-text-dim: #525252;
+      --cal-border: #262626;
+      --cal-border-strong: rgba(82, 82, 82, 0.8);
+      --cal-hover-bg: #262626;
+      --cal-selected-bg: #ffffff;
+      --cal-selected-text: #000000;
+      --cal-clock-bg: #000000;
+      --cal-clock-fg: #ffffff;
+      --cal-stepper-bg: #000000;
+      --cal-shadow: 0 20px 45px rgba(0, 0, 0, 0.85);
+    }
+
+    body.theme-grey {
+      --font-google: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --bg-app: #202124;
+      --bg-header: #202124;
+      --bg-sidebar: #202124;
+      --bg-canvas: #202124;
+      --bg-surface: #28292c;
+      --bg-surface-variant: #303134;
+      --bg-search: #303134;
+      --bg-code: #1c1d20;
+      --border-subtle: #3c4043;
+      --border-strong: #5f6368;
+      --text-main: #e8eaed;
+      --text-secondary: #c4c7c5;
+      --text-muted: #9aa0a6;
+      --google-blue: #8ab4f8;
+      --google-blue-container: rgba(138, 180, 248, 0.2);
+      --google-green: #81c995;
+      --google-yellow: #fbbc04;
+      --google-red: #f28b82;
+      --active-note-bg: rgba(138, 180, 248, 0.18);
+      --active-note-text: #8ab4f8;
+      --fab-bg: #28292c;
+      --fab-shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.25);
+      --scrollbar-thumb: #45484d;
+      --outline-card-bg: #252629;
+      --outline-card-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.1);
+      --tick-color: rgba(232, 234, 237, 0.28);
+      --tick-active: rgba(232, 234, 237, 0.95);
+      --outline-item-text: rgba(232, 234, 237, 0.62);
+      --outline-item-active: #5b9cf6;
+      --mode-toggle-bg: #303134;
+      --mode-toggle-border: #9aa0a6;
+      --mode-toggle-slot: #e8eaed;
+      --mode-toggle-thumb-bg: #e8eaed;
+      --mode-toggle-thumb-fg: #202124;
+      --header-icon-color: #e8eaed;
+      --cal-bg: #28292c;
+      --cal-popover-bg: rgba(40, 41, 44, 0.98);
+      --cal-text: #e8eaed;
+      --cal-text-muted: #9aa0a6;
+      --cal-text-dim: #5f6368;
+      --cal-border: #3c4043;
+      --cal-border-strong: #5f6368;
+      --cal-hover-bg: #35373b;
+      --cal-selected-bg: #e8eaed;
+      --cal-selected-text: #202124;
+      --cal-clock-bg: #202124;
+      --cal-clock-fg: #e8eaed;
+      --cal-stepper-bg: #202124;
+      --cal-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    body.theme-light {
+      --font-google: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --bg-app: #ffffff;
+      --bg-header: #f8fafd;
+      --bg-sidebar: #f8fafd;
+      --bg-canvas: #ffffff;
+      --bg-surface: #ffffff;
+      --bg-surface-variant: #f0f4f9;
+      --bg-search: #eef2f6;
+      --bg-code: #f8f9fa;
+      --border-subtle: #dadce0;
+      --border-strong: #bdc1c6;
+      --text-main: #1f1f1f;
+      --text-secondary: #444746;
+      --text-muted: #747775;
+      --google-blue: #0b57d0;
+      --google-blue-container: #c2e7ff;
+      --google-green: #1e8e3e;
+      --google-yellow: #f9ab00;
+      --google-red: #d93025;
+      --active-note-bg: #c2e7ff;
+      --active-note-text: #0b57d0;
+      --fab-bg: #ffffff;
+      --fab-shadow: 0 1px 3px rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15);
+      --scrollbar-thumb: #dadce0;
+      --outline-card-bg: #ffffff;
+      --outline-card-shadow: 0 10px 30px -5px rgba(60,64,67,0.2), 0 0 0 1px #dadce0;
+      --tick-color: rgba(31, 31, 31, 0.22);
+      --tick-active: rgba(31, 31, 31, 0.9);
+      --outline-item-text: rgba(31, 31, 31, 0.62);
+      --outline-item-active: #0b57d0;
+      --mode-toggle-bg: #ffffff;
+      --mode-toggle-border: var(--text-muted);
+      --mode-toggle-slot: var(--text-muted);
+      --mode-toggle-thumb-bg: var(--text-muted);
+      --mode-toggle-thumb-fg: #ffffff;
+      --header-icon-color: var(--text-muted);
+      --cal-bg: #ffffff;
+      --cal-popover-bg: rgba(255, 255, 255, 0.98);
+      --cal-text: #1f1f1f;
+      --cal-text-muted: #5f6368;
+      --cal-text-dim: #9aa0a6;
+      --cal-border: #dadce0;
+      --cal-border-strong: #bdc1c6;
+      --cal-hover-bg: #f1f3f4;
+      --cal-selected-bg: #1f1f1f;
+      --cal-selected-text: #ffffff;
+      --cal-clock-bg: #f8fafd;
+      --cal-clock-fg: #1f1f1f;
+      --cal-stepper-bg: #f8fafd;
+      --cal-shadow: 0 16px 38px rgba(60, 64, 67, 0.24), 0 0 0 1px rgba(218, 220, 224, 0.9);
+    }
+
+    /* Theme-Adaptive Date & Time Picker Card */
+    .cb-cal-surface { background-color: var(--cal-bg); color: var(--cal-text); border-color: var(--cal-border); box-shadow: var(--cal-shadow); }
+    .cb-cal-popover { background-color: var(--cal-popover-bg); color: var(--cal-text); border-color: var(--cal-border-strong); box-shadow: var(--cal-shadow); }
+    .cb-cal-subsurface { background-color: var(--cal-stepper-bg); color: var(--cal-text); border-color: var(--cal-border-strong); }
+    .cb-cal-divider { border-color: var(--cal-border); }
+    .cb-cal-text { color: var(--cal-text); }
+    .cb-cal-muted { color: var(--cal-text-muted); }
+    .cb-cal-btn { color: var(--cal-text); border-color: var(--cal-border-strong); background-color: transparent; }
+    .cb-cal-btn:hover { background-color: var(--cal-hover-bg); }
+    .cb-cal-icon-btn { color: var(--cal-text-muted); background-color: transparent; }
+    .cb-cal-icon-btn:hover { color: var(--cal-text); background-color: var(--cal-hover-bg); }
+    .cb-cal-pill-active { background-color: var(--cal-selected-bg); color: var(--cal-selected-text); border-color: var(--cal-selected-bg); }
+    .cb-cal-pill-idle { color: var(--cal-text); border-color: var(--cal-border-strong); background-color: transparent; }
+    .cb-cal-pill-idle:hover { background-color: var(--cal-hover-bg); }
+    .cb-cal-day-active { background-color: var(--cal-selected-bg); color: var(--cal-selected-text); font-weight: 700; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+    .cb-cal-day-idle { color: var(--cal-text); font-weight: 500; }
+    .cb-cal-day-idle:hover { background-color: var(--cal-hover-bg); }
+    .cb-cal-day-outside { color: var(--cal-text-dim); }
+    .cb-cal-day-outside:hover { background-color: var(--cal-hover-bg); color: var(--cal-text-muted); }
+
+    /* Theme-Adaptive Share Popover & Custom Select Boxes */
+    .cb-share-card { background-color: var(--cal-bg); color: var(--cal-text); border-color: var(--cal-border); box-shadow: var(--cal-shadow); }
+    .cb-share-input { background-color: var(--cal-stepper-bg); color: var(--cal-text); border-color: var(--cal-border-strong); }
+    .cb-share-input::placeholder { color: var(--cal-text-muted); }
+    .cb-share-input:focus { border-color: #2383e2; }
+    .cb-share-box { background-color: var(--cal-stepper-bg); border-color: var(--cal-border); color: var(--cal-text); }
+    .cb-share-select-btn { background-color: var(--cal-stepper-bg); color: var(--cal-text); border-color: var(--cal-border-strong); }
+    .cb-share-select-btn:hover { background-color: var(--cal-hover-bg); }
+    .cb-share-select-menu { background-color: var(--cal-popover-bg); color: var(--cal-text); border-color: var(--cal-border-strong); box-shadow: var(--cal-shadow); }
+    .cb-share-select-item { color: var(--cal-text); }
+    .cb-share-select-item:hover { background-color: var(--cal-hover-bg); }
+
+    body {
+      font-family: var(--font-google);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    body.theme-light { color-scheme: light; }
+    body.theme-dark, body.theme-grey { color-scheme: dark; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* Document Canvas Scrollbar on the Right of Device */
+    #editorScrollContainer {
+      direction: ltr;
+    }
+
+    .m3-pill {
+      border-radius: 9999px;
+      transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .pulse-glow {
+      animation: googlePulse 1.8s ease-out;
+    }
+
+    @keyframes googlePulse {
+      0% { background-color: var(--google-blue-container); border-radius: 8px; }
+      100% { background-color: transparent; }
+    }
+
+    #editableNoteBody:empty:before {
+      content: "Type note content here...";
+      color: var(--text-muted);
+      pointer-events: none;
+      display: block;
+      opacity: 0.6;
+    }
+
+    /* Notion-Style Hover Expandable Outline Rules (Only One Visible at a Time) */
+    #outlineCard {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%) translateX(8px);
+      transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #outlineHoverWrapper.is-open #outlineCard,
+    #outlineHoverWrapper:hover #outlineCard,
+    #outlineHoverWrapper:focus-within #outlineCard {
+      opacity: 1 !important;
+      transform: translateY(-50%) translateX(0) !important;
+      pointer-events: auto !important;
+    }
+
+    #outlineHoverWrapper.is-open #outlineTickLadder,
+    #outlineHoverWrapper:hover #outlineTickLadder,
+    #outlineHoverWrapper:focus-within #outlineTickLadder {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    #outlineTickLadder {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 4px 12px 14px;
+      max-height: calc(100vh - 180px);
+      overflow: hidden;
+      transition: opacity 0.15s ease, visibility 0.15s ease;
+    }
+
+    .outline-tick {
+      height: 2px;
+      border-radius: 1px;
+      background-color: var(--tick-color);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: width 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .outline-tick.tick-d0 { width: 16px; }
+    .outline-tick.tick-d1 { width: 10px; }
+    .outline-tick.tick-d2 { width: 5px; }
+
+    .outline-tick:hover {
+      background-color: var(--tick-active);
+    }
+
+    .outline-tick.active-tick {
+      background-color: var(--tick-active) !important;
+      opacity: 1 !important;
+    }
+
+    .outline-card-item {
+      width: 100%;
+      text-align: left;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--outline-item-text);
+      background-color: transparent;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .outline-card-item:hover {
+      background-color: rgba(128, 128, 128, 0.12);
+      color: var(--text-main);
+    }
+
+    .outline-card-item.active-item {
+      color: var(--outline-item-active);
+      font-weight: 500;
+    }
+
+    .outline-card-item.active-item:hover {
+      color: var(--outline-item-active);
+      background-color: rgba(59, 130, 246, 0.08);
+    }
+
+    .outline-card-item-label {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    #outlineCardList::-webkit-scrollbar { width: 5px; }
+    #outlineCardList::-webkit-scrollbar-track { background: transparent; }
+    #outlineCardList::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 9999px; }
+
+    /* Prevent ANY vertical shaking/jumping on sidebar hover */
+    .note-tree-item {
+      height: 36px;
+      min-height: 36px;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      box-sizing: border-box;
+    }
+    .folder-header {
+      height: 34px;
+      min-height: 34px;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      box-sizing: border-box;
+    }
+    .folder-actions,
+    .note-actions {
+      display: none !important;
+      opacity: 0;
+      pointer-events: none;
+      height: 24px;
+      align-items: center;
+      transition: opacity 0.15s ease-in-out;
+    }
+    .folder-actions .more-btn,
+    .folder-actions .shared-btn,
+    .folder-actions .star-btn,
+    .note-actions .more-btn,
+    .note-actions .shared-btn,
+    .note-actions .star-btn {
+      width: 22px;
+      height: 22px;
+      padding: 0 !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Completely hide folder quick-create buttons if any exist */
+    .folder-action-btn {
+      display: none !important;
+    }
+
+    /* Left bookmark star permanently hidden so left icons remain strictly in place */
+    .bookmark-left-star {
+      display: none !important;
+    }
+
+    /* Fixed order when visible */
+    .folder-actions .more-btn,
+    .note-actions .more-btn { order: 2; }
+    .folder-actions .shared-btn,
+    .note-actions .shared-btn { order: 3; }
+    .folder-actions .star-btn,
+    .note-actions .star-btn { order: 4; }
+
+    /* When NOT hovered: show toolbar if item is starred or shared (only shared left of star) */
+    .note-tree-item.is-starred:not(:hover):not(:focus-within) > .note-actions,
+    .note-tree-item.is-shared:not(:hover):not(:focus-within) > .note-actions,
+    .folder-header.is-starred:not(:hover):not(:focus-within) > .folder-actions,
+    .folder-header.is-shared:not(:hover):not(:focus-within) > .folder-actions {
+      display: flex !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+
+    .note-tree-item:not(:hover):not(:focus-within) .more-btn,
+    .folder-header:not(:hover):not(:focus-within) .more-btn,
+    .note-tree-item:not(:hover):not(:focus-within) .star-btn:not(.is-starred),
+    .folder-header:not(:hover):not(:focus-within) .star-btn:not(.is-starred),
+    .note-tree-item:not(:hover):not(:focus-within) .shared-btn:not(.is-shared),
+    .folder-header:not(:hover):not(:focus-within) .shared-btn:not(.is-shared) {
+      display: none !important;
+    }
+
+    /* While hovering or focus-within: show ONLY the options button (⋮), hide shared & star */
+    .note-tree-item:hover > .note-actions,
+    .note-tree-item:focus-within > .note-actions,
+    .folder-header:hover > .folder-actions,
+    .folder-header:focus-within > .folder-actions {
+      display: flex !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+
+    .note-tree-item:hover > .note-actions > .shared-btn,
+    .note-tree-item:hover > .note-actions > .star-btn,
+    .note-tree-item:focus-within > .note-actions > .shared-btn,
+    .note-tree-item:focus-within > .note-actions > .star-btn,
+    .folder-header:hover > .folder-actions > .shared-btn,
+    .folder-header:hover > .folder-actions > .star-btn,
+    .folder-header:focus-within > .folder-actions > .shared-btn,
+    .folder-header:focus-within > .folder-actions > .star-btn {
+      display: none !important;
+    }
+
+    .note-tree-item:hover > .note-actions > .more-btn,
+    .note-tree-item:focus-within > .note-actions > .more-btn,
+    .folder-header:hover > .folder-actions > .more-btn,
+    .folder-header:focus-within > .folder-actions > .more-btn {
+      display: inline-flex !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+
+    .shared-btn.is-shared {
+      display: inline-flex !important;
+      opacity: 0.92 !important;
+      pointer-events: auto !important;
+      color: var(--text-secondary);
+    }
+
+    .star-btn.is-starred,
+    .is-starred .star-btn {
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      display: inline-flex !important;
+    }
+    .star-btn.is-starred .star-icon,
+    .is-starred .star-btn .star-icon {
+      fill: #facc15 !important;
+      stroke: #facc15 !important;
+      color: #facc15 !important;
+    }
+
+    #activeNoteTitle.is-title-empty::before {
+      content: attr(data-placeholder);
+      position: absolute;
+      top: 0;
+      left: 0;
+      color: var(--text-muted);
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    #editableNoteBody.is-note-empty::before {
+      content: attr(data-placeholder);
+      position: absolute;
+      top: 0;
+      left: 0;
+      color: var(--text-muted);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    /* Normal single-line Enter spacing while keeping clean spacing between section wrappers */
+    #editableNoteBody > p,
+    #editableNoteBody > div:not([id^="section-"]):not(.code-block-container):not([contenteditable="false"]) {
+      margin-top: 0;
+      margin-bottom: 0;
+    }
+    #editableNoteBody > div[id^="section-"] + div[id^="section-"] {
+      margin-top: 1.5rem;
+    }
+
+    #sidebarTreeScrollContainer.is-root-area-selected {
+      outline: 1px dashed rgba(168, 85, 247, 0.4);
+      outline-offset: 2px;
+      border-radius: 10px;
+    }
+  
+    /* ========================================================================= */
+    /* TREE DRAG & DROP & EDGE AUTO-SCROLL STYLES                                */
+    /* ========================================================================= */
+    .note-tree-item[draggable="true"],
+    .folder-header[draggable="true"] {
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .note-tree-item[draggable="true"]:active,
+    .folder-header[draggable="true"]:active {
+      cursor: grabbing;
+    }
+    .is-dragging {
+      opacity: 0.35 !important;
+      transform: scale(0.985);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      cursor: grabbing !important;
+    }
+    /* Drop destination folder active highlight */
+    .drop-target-active {
+      background-color: rgba(66, 133, 244, 0.18) !important;
+      outline: 2px dashed #4285f4 !important;
+      outline-offset: -2px !important;
+      border-radius: 12px !important;
+      box-shadow: 0 0 12px rgba(66, 133, 244, 0.3) !important;
+    }
+    /* Insertion indicator line above target */
+    .drop-indicator-top {
+      position: relative !important;
+    }
+    .drop-indicator-top::before {
+      content: '';
+      position: absolute;
+      top: -2px;
+      left: 2px;
+      right: 2px;
+      height: 2.5px;
+      background: #4285f4;
+      border-radius: 9999px;
+      box-shadow: 0 0 8px rgba(66, 133, 244, 0.9);
+      z-index: 50;
+      pointer-events: none;
+    }
+    .drop-indicator-top::after {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 0;
+      width: 7px;
+      height: 7px;
+      background: #4285f4;
+      border-radius: 50%;
+      box-shadow: 0 0 8px rgba(66, 133, 244, 0.9);
+      z-index: 51;
+      pointer-events: none;
+    }
+    /* Insertion indicator line below target */
+    .drop-indicator-bottom {
+      position: relative !important;
+    }
+    .drop-indicator-bottom::before {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 2px;
+      right: 2px;
+      height: 2.5px;
+      background: #4285f4;
+      border-radius: 9999px;
+      box-shadow: 0 0 8px rgba(66, 133, 244, 0.9);
+      z-index: 50;
+      pointer-events: none;
+    }
+    .drop-indicator-bottom::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 7px;
+      height: 7px;
+      background: #4285f4;
+      border-radius: 50%;
+      box-shadow: 0 0 8px rgba(66, 133, 244, 0.9);
+      z-index: 51;
+      pointer-events: none;
+    }
+    /* Edge auto-scroll active glow indicators */
+    #sidebarTreeScrollContainer {
+      position: relative;
+      scroll-behavior: auto; /* Immediate per-frame update during drag */
+    }
+    #sidebarTreeScrollContainer.autoscroll-top-active {
+      box-shadow: inset 0 20px 20px -10px rgba(66, 133, 244, 0.5) !important;
+    }
+    #sidebarTreeScrollContainer.autoscroll-bottom-active {
+      box-shadow: inset 0 -20px 20px -10px rgba(66, 133, 244, 0.5) !important;
+    }
+

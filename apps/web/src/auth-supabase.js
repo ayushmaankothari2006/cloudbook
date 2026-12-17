@@ -144,10 +144,20 @@ async function handleSignUpSubmit(e) {
   showAuthFeedback('');
 
   const name = document.getElementById('signupName')?.value.trim() || '';
+  const usernameRaw = document.getElementById('signupUsername')?.value.trim() || '';
+  const username = usernameRaw.toLowerCase();
   const email = document.getElementById('signupEmail')?.value.trim() || '';
   const password = document.getElementById('signupPassword')?.value || '';
   const confirmPassword = document.getElementById('signupConfirmPassword')?.value || '';
 
+  if (!name) {
+    showAuthFeedback('Please enter your full name.');
+    return false;
+  }
+  if (!window.CloudBookSupabase?.isValidUsername?.(username)) {
+    showAuthFeedback('Username must be 3-32 characters using letters, numbers, dots, underscores, or hyphens.');
+    return false;
+  }
   if (!email) {
     showAuthFeedback('Please enter your email address.');
     return false;
@@ -162,7 +172,7 @@ async function handleSignUpSubmit(e) {
   }
 
   setSubmitLoading('btnSignUpSubmit', true, 'Sign Up');
-  const { data, error } = await window.CloudBookSupabase.signUp({ name, email, password });
+  const { data, error } = await window.CloudBookSupabase.signUp({ name, username, email, password });
   setSubmitLoading('btnSignUpSubmit', false, 'Sign Up');
 
   if (error) {
@@ -185,27 +195,27 @@ async function handleLogInSubmit(e) {
   if (e) e.preventDefault();
   showAuthFeedback('');
 
-  const email = document.getElementById('loginEmail')?.value.trim() || '';
+  const identifier = document.getElementById('loginEmail')?.value.trim() || '';
   const password = document.getElementById('loginPassword')?.value || '';
   const remember = document.getElementById('loginRememberMe')?.checked !== false;
 
-  if (!email || !password) {
-    showAuthFeedback('Please enter both your email address and password.');
+  if (!identifier || !password) {
+    showAuthFeedback('Please enter both your username/email and password.');
     return false;
   }
 
   setSubmitLoading('btnLogInSubmit', true, 'Log In');
-  const { data, error } = await window.CloudBookSupabase.signIn({ email, password, remember });
+  const { data, error } = await window.CloudBookSupabase.signIn({ identifier, password, remember });
   setSubmitLoading('btnLogInSubmit', false, 'Log In');
 
   if (error) {
-    if (/email not confirmed/i.test(error.message || '')) {
-      pendingVerifyEmail = email;
+    if (error.code === 'email_not_confirmed' || /email not confirmed/i.test(error.message || '')) {
+      pendingVerifyEmail = error.email || (identifier.includes('@') ? identifier : '');
       switchView('verify', { keepBanner: true });
       showAuthFeedback('Please verify your email first. Enter your 6-digit code or click Resend.', 'info');
       return false;
     }
-    showAuthFeedback(error.message || 'Invalid email or password.');
+    showAuthFeedback(error.message || 'Invalid username/email or password.');
     return false;
   }
 
@@ -339,8 +349,48 @@ function resolveInitialView() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  const params = new URLSearchParams(window.location.search);
   const initialView = resolveInitialView();
   switchView(initialView);
+
+  const prefillEmail = params.get('email');
+  const loginInput = document.getElementById('loginEmail');
+  if (prefillEmail && loginInput && !loginInput.value) {
+    loginInput.value = prefillEmail;
+  }
+
+  const usernameInput = document.getElementById('signupUsername');
+  const usernameStatus = document.getElementById('signupUsernameStatus');
+  let usernameTimer = null;
+  if (usernameInput && usernameStatus) {
+    usernameInput.addEventListener('input', () => {
+      clearTimeout(usernameTimer);
+      const val = usernameInput.value.trim().toLowerCase();
+      if (!val) {
+        usernameStatus.classList.add('hidden');
+        usernameStatus.textContent = '';
+        return;
+      }
+      if (!window.CloudBookSupabase?.isValidUsername?.(val)) {
+        usernameStatus.className = 'text-[11px] px-1 text-red-600';
+        usernameStatus.textContent = 'Use 3-32 characters: a-z, 0-9, ., _, -';
+        return;
+      }
+      usernameStatus.className = 'text-[11px] px-1 text-gray-500';
+      usernameStatus.textContent = 'Checking username availability...';
+      usernameTimer = setTimeout(async () => {
+        const res = await window.CloudBookSupabase?.checkUsernameAvailable?.(val);
+        if (usernameInput.value.trim().toLowerCase() !== val) return;
+        if (res?.available) {
+          usernameStatus.className = 'text-[11px] px-1 text-emerald-600 font-medium';
+          usernameStatus.textContent = `@${val} is available`;
+        } else {
+          usernameStatus.className = 'text-[11px] px-1 text-red-600 font-medium';
+          usernameStatus.textContent = res?.reason || `@${val} is already taken`;
+        }
+      }, 320);
+    });
+  }
 
   const client = window.CloudBookSupabase?.getClient?.();
   if (client) {
@@ -352,7 +402,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  if (!isRecoveryFlow && window.CloudBookSupabase) {
+  const isAddAccount = params.get('add_account') === '1';
+  if (!isRecoveryFlow && !isAddAccount && window.CloudBookSupabase) {
     const { user } = await window.CloudBookSupabase.getUser();
     if (user) {
       goToMainPage();
